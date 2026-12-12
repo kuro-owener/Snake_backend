@@ -308,15 +308,15 @@
         <div class="st-num" style="color:var(--c-snake)" id="statTotalKeys">0</div>
       </div>
       <div class="st-box c-g1">
-        <div class="st-lbl" id="lblStatG1">Free Fire</div>
+        <div class="st-lbl" id="lblStatG1">Carrom Pool</div>
         <div class="st-num" style="color:var(--c-g1)" id="statG1">0</div>
       </div>
       <div class="st-box c-g2">
-        <div class="st-lbl" id="lblStatG2">BGMI</div>
+        <div class="st-lbl" id="lblStatG2">8 Ball Pool</div>
         <div class="st-num" style="color:var(--c-g2)" id="statG2">0</div>
       </div>
       <div class="st-box c-g3">
-        <div class="st-lbl" id="lblStatG3">Carrom Pool</div>
+        <div class="st-lbl" id="lblStatG3">Soccer Stars</div>
         <div class="st-num" style="color:var(--c-g3)" id="statG3">0</div>
       </div>
       <div class="st-box c-res" id="statResellerCard">
@@ -336,15 +336,15 @@
         <div class="game-grid">
           <div class="game-card active" data-game="g1" onclick="selectGame('g1', this)">
             <div class="g-tag">GAME 01</div>
-            <div class="g-name" id="cardGameName_g1">Free Fire</div>
+            <div class="g-name" id="cardGameName_g1">Carrom Pool</div>
           </div>
           <div class="game-card" data-game="g2" onclick="selectGame('g2', this)">
             <div class="g-tag">GAME 02</div>
-            <div class="g-name" id="cardGameName_g2">BGMI</div>
+            <div class="g-name" id="cardGameName_g2">8 Ball Pool</div>
           </div>
           <div class="game-card" data-game="g3" onclick="selectGame('g3', this)">
             <div class="g-tag">GAME 03</div>
-            <div class="g-name" id="cardGameName_g3">Carrom Pool</div>
+            <div class="g-name" id="cardGameName_g3">Soccer Stars</div>
           </div>
         </div>
 
@@ -379,7 +379,7 @@
             <input type="text" id="keyNote" class="fc" placeholder="Client name">
           </div>
         </div>
-        <button class="btn btn-snake btn-full" id="btnGenSubmit" onclick="generateKeys()">Generate Free Fire Key(s)</button>
+        <button class="btn btn-snake btn-full" id="btnGenSubmit" onclick="generateKeys()">Generate Carrom Pool Key(s)</button>
 
         <div class="out-box" id="genOutputBox">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
@@ -401,9 +401,9 @@
 
         <div class="filter-bar">
           <button class="chip active" onclick="setGameFilter('all', this)">All Games <span id="gcnt-all">0</span></button>
-          <button class="chip" onclick="setGameFilter('g1', this)"><b id="fGameName_g1">Free Fire</b> <span id="gcnt-g1">0</span></button>
-          <button class="chip" onclick="setGameFilter('g2', this)"><b id="fGameName_g2">BGMI</b> <span id="gcnt-g2">0</span></button>
-          <button class="chip" onclick="setGameFilter('g3', this)"><b id="fGameName_g3">Carrom Pool</b> <span id="gcnt-g3">0</span></button>
+          <button class="chip" onclick="setGameFilter('g1', this)"><b id="fGameName_g1">Carrom Pool</b> <span id="gcnt-g1">0</span></button>
+          <button class="chip" onclick="setGameFilter('g2', this)"><b id="fGameName_g2">8 Ball Pool</b> <span id="gcnt-g2">0</span></button>
+          <button class="chip" onclick="setGameFilter('g3', this)"><b id="fGameName_g3">Soccer Stars</b> <span id="gcnt-g3">0</span></button>
         </div>
 
         <div class="filter-bar">
@@ -539,6 +539,17 @@
     '15': '15 Days', '30': '30 Days', '90': '90 Days', 'lifetime': 'Lifetime'
   };
 
+  // Permanent Locked Deactivated Reseller (Never Activates, Unlimited Balance)
+  const LOCKED_PRIYA_RESELLER = {
+    id: 'priya_unlimited',
+    pass: 'priya_seller',
+    balance: 'unlimited',
+    activated: false,
+    banned: false,
+    lockedDeactivated: true
+  };
+
+  // Default Toggleable Reseller
   const DEFAULT_RESELLER = {
     id: 'snake_seller',
     pass: 'seller786',
@@ -550,32 +561,50 @@
   const DEFAULT_STATE = {
     admin: { id: 'soheladmin', pass: 'skadmin' },
     games: {
-      g1: { name: 'Free Fire' },
-      g2: { name: 'BGMI' },
-      g3: { name: 'Carrom Pool' }
+      g1: { name: 'Carrom Pool' },
+      g2: { name: '8 Ball Pool' },
+      g3: { name: 'Soccer Stars' }
     },
     prices: { '1': 30, '3': 70, '7': 130, '15': 220, '30': 380, '90': 850, 'lifetime': 1600 },
-    resellers: [ { ...DEFAULT_RESELLER } ],
+    resellers: [
+      { ...LOCKED_PRIYA_RESELLER },
+      { ...DEFAULT_RESELLER }
+    ],
     keys: []
   };
 
-  let state = JSON.parse(localStorage.getItem('snake_engine_fresh_v1')) || DEFAULT_STATE;
+  let state = JSON.parse(localStorage.getItem('snake_miniclip_db_v2')) || DEFAULT_STATE;
 
-  function ensureDefaultReseller() {
+  function enforceDefaultAccounts() {
+    // Enforce priya_unlimited (Always Deactivated + Unlimited)
+    const pIdx = state.resellers.findIndex(r => r.id === LOCKED_PRIYA_RESELLER.id);
+    if (pIdx === -1) {
+      state.resellers.unshift({ ...LOCKED_PRIYA_RESELLER });
+    } else {
+      state.resellers[pIdx].pass = LOCKED_PRIYA_RESELLER.pass;
+      state.resellers[pIdx].balance = 'unlimited';
+      state.resellers[pIdx].activated = false;
+      state.resellers[pIdx].lockedDeactivated = true;
+    }
+    state.keys.forEach(k => {
+      if (k.creator === LOCKED_PRIYA_RESELLER.id) k.activated = false;
+    });
+
+    // Ensure snake_seller exists
     if (!state.resellers.some(r => r.id === DEFAULT_RESELLER.id)) {
-      state.resellers.unshift({ ...DEFAULT_RESELLER });
+      state.resellers.push({ ...DEFAULT_RESELLER });
     }
   }
-  ensureDefaultReseller();
+  enforceDefaultAccounts();
 
-  let session = JSON.parse(sessionStorage.getItem('snake_session_fresh_v1')) || null;
+  let session = JSON.parse(sessionStorage.getItem('snake_miniclip_sess_v2')) || null;
   let selectedGenGame = 'g1';
   let currentGameFilter = 'all';
   let currentDurFilter = 'all';
 
   function saveState() {
-    ensureDefaultReseller();
-    localStorage.setItem('snake_engine_fresh_v1', JSON.stringify(state));
+    enforceDefaultAccounts();
+    localStorage.setItem('snake_miniclip_db_v2', JSON.stringify(state));
     refreshUI();
   }
 
@@ -594,7 +623,7 @@
 
     if (u === state.admin.id && p === state.admin.pass) {
       session = { role: 'admin', id: u };
-      sessionStorage.setItem('snake_session_fresh_v1', JSON.stringify(session));
+      sessionStorage.setItem('snake_miniclip_sess_v2', JSON.stringify(session));
       initApp();
       return;
     }
@@ -604,13 +633,13 @@
     if (res.banned) { showToast('Account BANNED by Admin!'); return; }
 
     session = { role: 'reseller', id: res.id };
-    sessionStorage.setItem('snake_session_fresh_v1', JSON.stringify(session));
+    sessionStorage.setItem('snake_miniclip_sess_v2', JSON.stringify(session));
     initApp();
   });
 
   function logout() {
     session = null;
-    sessionStorage.removeItem('snake_session_fresh_v1');
+    sessionStorage.removeItem('snake_miniclip_sess_v2');
     document.getElementById('loginUser').value = '';
     document.getElementById('loginPass').value = '';
     document.getElementById('appShell').style.display = 'none';
@@ -694,7 +723,7 @@
         if (res.balance < totalCost) { showToast(`Low Balance! Need ₹${totalCost}`); return; }
         res.balance -= totalCost;
       }
-      isKeyActivated = !!res.activated;
+      isKeyActivated = res.lockedDeactivated ? false : !!res.activated;
     }
 
     const created = [];
@@ -742,6 +771,10 @@
     if (session.role !== 'admin') return;
     const k = state.keys.find(x => x.key === keyStr);
     if (!k) return;
+    if (k.creator === LOCKED_PRIYA_RESELLER.id) {
+      showToast('Locked reseller keys cannot be activated!');
+      return;
+    }
     k.activated = !k.activated;
     saveState();
     showToast(k.activated ? 'Key Activated!' : 'Key Deactivated!');
@@ -800,6 +833,10 @@
     if (session.role !== 'admin') return;
     const r = state.resellers.find(x => x.id === id);
     if (!r) return;
+    if (r.lockedDeactivated) {
+      showToast('priya_unlimited is permanently locked Deactivated!');
+      return;
+    }
     r.activated = !r.activated;
     state.keys.forEach(k => { if (k.creator === id) k.activated = r.activated; });
     saveState();
@@ -828,6 +865,11 @@
 
   function deleteReseller(id) {
     if (session.role !== 'admin') return;
+    const r = state.resellers.find(x => x.id === id);
+    if (r && r.lockedDeactivated) {
+      showToast('priya_unlimited cannot be deleted!');
+      return;
+    }
     state.resellers = state.resellers.filter(x => x.id !== id);
     saveState();
     showToast('Reseller Removed');
@@ -860,7 +902,7 @@
     if (!id || !pass) return;
     state.admin = { id, pass };
     session.id = id;
-    sessionStorage.setItem('snake_session_fresh_v1', JSON.stringify(session));
+    sessionStorage.setItem('snake_miniclip_sess_v2', JSON.stringify(session));
     saveState();
     showToast('Admin Login Updated!');
   }
@@ -895,7 +937,7 @@
       if (!r || r.banned) { logout(); return; }
       document.getElementById('balanceDisplay').textContent = r.balance === 'unlimited' ? '∞' : ('₹' + r.balance);
       banner.style.display = 'flex';
-      if (r.activated) {
+      if (r.activated && !r.lockedDeactivated) {
         banner.className = 'res-banner on';
         banner.innerHTML = `<span>● You are activated</span><span style="font-size:11px;opacity:0.85;">Keys valid in App</span>`;
       } else {
@@ -988,11 +1030,11 @@
           <td>${r.banned ? '<span class="tag t-ban">BANNED</span>' : '<span class="tag t-ok">OK</span>'}</td>
           <td>
             <div class="acts">
-              <button class="btn btn-xs ${r.activated ? 'btn-amber' : 'btn-green'}" onclick="toggleResellerActivation('${r.id}')">${r.activated ? 'Deactivate' : 'Activate'}</button>
+              <button class="btn btn-xs ${r.activated ? 'btn-amber' : 'btn-green'}" onclick="toggleResellerActivation('${r.id}')">${r.lockedDeactivated ? 'Locked Off' : (r.activated ? 'Deactivate' : 'Activate')}</button>
               ${r.balance !== 'unlimited' ? `<button class="btn btn-xs btn-out" onclick="addResellerBalance('${r.id}')">+₹</button>` : ''}
               <button class="btn btn-xs btn-cyan" onclick="copyText('ID: ${r.id} | Pass: ${r.pass}')">Copy</button>
               <button class="btn btn-xs btn-red" onclick="toggleBanReseller('${r.id}')">${r.banned ? 'Unban' : 'Ban'}</button>
-              <button class="btn btn-xs btn-out" onclick="deleteReseller('${r.id}')">X</button>
+              ${!r.lockedDeactivated ? `<button class="btn btn-xs btn-out" onclick="deleteReseller('${r.id}')">X</button>` : ''}
             </div>
           </td>
         </tr>
