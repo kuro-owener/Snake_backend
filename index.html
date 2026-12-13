@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snake Engine — Official License & Reseller Panel</title>
+<title>Snake Engine — Official Cloud License & Reseller Panel</title>
 <style>
   :root {
     --bg: #080b09;
@@ -31,7 +31,7 @@
   .logo-sm {
     width: 36px; height: 36px; border-radius: 10px;
     background: #0d130f; border: 1px solid rgba(57,231,95,0.35);
-    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
   }
   .logo-lg { width: 64px; height: 64px; border-radius: 18px; box-shadow: 0 0 25px rgba(57,231,95,0.2); }
 
@@ -48,6 +48,14 @@
   .login-head h1 { font-size: 20px; font-weight: 800; margin-top: 10px; letter-spacing: 0.6px; }
   .login-head h1 span { color: var(--c-snake); }
   .login-head p { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+    margin-top: 8px; background: rgba(57,231,95,0.12); color: var(--c-snake);
+    border: 1px solid rgba(57,231,95,0.28);
+  }
+  .sync-pill.warn { background: rgba(245,158,11,0.14); color: var(--c-set); border-color: rgba(245,158,11,0.35); }
 
   .fg { margin-bottom: 12px; }
   .fg label { display: block; font-size: 10px; font-weight: 700; color: var(--sub); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.6px; }
@@ -243,7 +251,8 @@
         <svg viewBox="0 0 110 110" width="48" height="48"><use href="#snake-emblem"/></svg>
       </div>
       <h1>SNAKE <span>ENGINE</span></h1>
-      <p>Official Multi-Game License & Reseller Panel</p>
+      <p>Official Cloud Multi-Game License Panel</p>
+      <div class="sync-pill" id="loginSyncBadge">● Connecting Cloud...</div>
     </div>
     <form id="loginForm" autocomplete="off">
       <div class="fg">
@@ -254,7 +263,7 @@
         <label>Password</label>
         <input type="password" id="loginPass" class="fc" autocomplete="new-password" required>
       </div>
-      <button type="submit" class="btn btn-snake btn-full">Login to Snake Engine</button>
+      <button type="submit" class="btn btn-snake btn-full" id="btnLogin">Login to Snake Engine</button>
     </form>
   </div>
 </div>
@@ -276,12 +285,11 @@
     </div>
     <div class="top-right">
       <div class="bal-chip">Bal: <b id="balanceDisplay">∞</b></div>
-      <button class="btn btn-xs btn-out" id="btnExport" onclick="exportBackup()">JSON</button>
+      <button class="btn btn-xs btn-cyan" onclick="syncFromCloud(true)">Sync</button>
       <button class="btn btn-xs btn-red" onclick="logout()">Exit</button>
     </div>
   </div>
 
-  <!-- COLOR-CODED COMPACT NAV -->
   <div class="nav-bar">
     <button class="nav-pill active" data-color="gen" onclick="switchTab('tabGen', this)">
       <span class="dot" style="background:var(--c-snake)"></span> 3-Game Key Gen
@@ -293,15 +301,17 @@
       <span class="dot" style="background:var(--c-res)"></span> Resellers
     </button>
     <button class="nav-pill" data-color="set" id="navSettings" onclick="switchTab('tabSettings', this)">
-      <span class="dot" style="background:var(--c-set)"></span> Games, Rates & Admin
+      <span class="dot" style="background:var(--c-set)"></span> Cloud, Games & Admin
     </button>
   </div>
 
   <div class="wrap">
-    <!-- RESELLER ACTIVATION BANNER -->
+    <div id="cloudSetupBanner" class="res-banner off" style="display:none;">
+      <span>⚠ Multi-Phone Sync Offline: Paste your Firebase Realtime Database URL in Settings tab!</span>
+    </div>
+
     <div id="resellerStatusBanner" class="res-banner off" style="display:none;"></div>
 
-    <!-- COMPACT STATS -->
     <div class="stats-row">
       <div class="st-box c-snake">
         <div class="st-lbl">Total Keys</div>
@@ -325,7 +335,6 @@
       </div>
     </div>
 
-    <!-- TAB 1: 3-GAME KEY GENERATOR -->
     <div id="tabGen" class="sec active">
       <div class="card top-snake">
         <div class="card-hd">
@@ -391,7 +400,6 @@
       </div>
     </div>
 
-    <!-- TAB 2: KEYS MANAGER BY GAME & DURATION -->
     <div id="tabKeys" class="sec">
       <div class="card top-keys">
         <div class="card-hd">
@@ -436,10 +444,9 @@
       </div>
     </div>
 
-    <!-- TAB 3: RESELLERS MANAGEMENT (ADMIN ONLY) -->
     <div id="tabResellers" class="sec">
       <div class="card top-res">
-        <div class="card-hd"><span style="color:var(--c-res)">+ Add New Reseller</span></div>
+        <div class="card-hd"><span style="color:var(--c-res)">+ Add New Reseller (Syncs to All Phones)</span></div>
         <div class="grid-compact">
           <div class="fg">
             <label>User ID</label>
@@ -485,8 +492,16 @@
       </div>
     </div>
 
-    <!-- TAB 4: GAMES, RATES & ADMIN SETTINGS (ADMIN ONLY) -->
     <div id="tabSettings" class="sec">
+      <div class="card top-set">
+        <div class="card-hd"><span style="color:var(--c-snake)">Multi-Phone Cloud Sync (Firebase Database URL)</span></div>
+        <div class="fg">
+          <label>Firebase Realtime Database URL</label>
+          <input type="text" id="setFirebaseUrl" class="fc" placeholder="https://your-project-default-rtdb.firebaseio.com">
+        </div>
+        <button class="btn btn-snake" onclick="saveFirebaseUrl()">Connect & Sync Cloud</button>
+      </div>
+
       <div class="card top-set">
         <div class="card-hd"><span style="color:var(--c-set)">3 Games Names</span></div>
         <div class="grid-compact">
@@ -533,13 +548,14 @@
 <div id="toast"></div>
 
 <script>
+  const EMBEDDED_FIREBASE_URL = "https://snake-engine-daada-default-rtdb.asia-southeast1.firebasedatabase.app";
+
   const DURATIONS = ['1', '3', '7', '15', '30', '90', 'lifetime'];
   const DUR_LABELS = {
     '1': '1 Day', '3': '3 Days', '7': '7 Days',
     '15': '15 Days', '30': '30 Days', '90': '90 Days', 'lifetime': 'Lifetime'
   };
 
-  // Permanent Locked Deactivated Reseller (Never Activates, Unlimited Balance)
   const LOCKED_PRIYA_RESELLER = {
     id: 'priya_unlimited',
     pass: 'priya_seller',
@@ -549,7 +565,6 @@
     lockedDeactivated: true
   };
 
-  // Default Toggleable Reseller
   const DEFAULT_RESELLER = {
     id: 'snake_seller',
     pass: 'seller786',
@@ -573,10 +588,24 @@
     keys: []
   };
 
-  let state = JSON.parse(localStorage.getItem('snake_miniclip_db_v2')) || DEFAULT_STATE;
+  let state = JSON.parse(localStorage.getItem('snake_cloud_db_v1')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+  let session = JSON.parse(sessionStorage.getItem('snake_cloud_sess_v1')) || null;
+  let selectedGenGame = 'g1';
+  let currentGameFilter = 'all';
+  let currentDurFilter = 'all';
+
+  function getFirebaseBaseUrl() {
+    const saved = (localStorage.getItem('snake_fb_url') || EMBEDDED_FIREBASE_URL || '').trim();
+    return saved.replace(/\/+$/, '');
+  }
 
   function enforceDefaultAccounts() {
-    // Enforce priya_unlimited (Always Deactivated + Unlimited)
+    if (!Array.isArray(state.resellers)) state.resellers = [];
+    if (!Array.isArray(state.keys)) state.keys = [];
+    if (!state.admin) state.admin = { id: 'soheladmin', pass: 'skadmin' };
+    if (!state.games) state.games = DEFAULT_STATE.games;
+    if (!state.prices) state.prices = DEFAULT_STATE.prices;
+
     const pIdx = state.resellers.findIndex(r => r.id === LOCKED_PRIYA_RESELLER.id);
     if (pIdx === -1) {
       state.resellers.unshift({ ...LOCKED_PRIYA_RESELLER });
@@ -590,22 +619,70 @@
       if (k.creator === LOCKED_PRIYA_RESELLER.id) k.activated = false;
     });
 
-    // Ensure snake_seller exists
     if (!state.resellers.some(r => r.id === DEFAULT_RESELLER.id)) {
       state.resellers.push({ ...DEFAULT_RESELLER });
     }
   }
   enforceDefaultAccounts();
 
-  let session = JSON.parse(sessionStorage.getItem('snake_miniclip_sess_v2')) || null;
-  let selectedGenGame = 'g1';
-  let currentGameFilter = 'all';
-  let currentDurFilter = 'all';
+  async function syncFromCloud(manual = false) {
+    const baseUrl = getFirebaseBaseUrl();
+    const badge = document.getElementById('loginSyncBadge');
+    if (!baseUrl) {
+      if (badge) {
+        badge.className = 'sync-pill warn';
+        badge.textContent = '● Local Mode';
+      }
+      return false;
+    }
 
-  function saveState() {
+    try {
+      const res = await fetch(`${baseUrl}/snake_panel.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const remote = await res.json();
+      if (remote && typeof remote === 'object') {
+        state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...remote };
+        enforceDefaultAccounts();
+        localStorage.setItem('snake_cloud_db_v1', JSON.stringify(state));
+      } else {
+        await pushToCloud();
+      }
+      if (badge) {
+        badge.className = 'sync-pill';
+        badge.textContent = '● Cloud Live & Synced';
+      }
+      if (session) refreshUI();
+      if (manual) showToast('Cloud Synced!');
+      return true;
+    } catch (err) {
+      if (badge) {
+        badge.className = 'sync-pill warn';
+        badge.textContent = '● Cloud Offline (Using Cache)';
+      }
+      if (manual) showToast('Cloud connection error!');
+      return false;
+    }
+  }
+
+  async function pushToCloud() {
+    const baseUrl = getFirebaseBaseUrl();
+    if (!baseUrl) return;
+    try {
+      await fetch(`${baseUrl}/snake_panel.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+      });
+    } catch (e) {
+      console.error('Cloud push failed:', e);
+    }
+  }
+
+  async function saveState() {
     enforceDefaultAccounts();
-    localStorage.setItem('snake_miniclip_db_v2', JSON.stringify(state));
+    localStorage.setItem('snake_cloud_db_v1', JSON.stringify(state));
     refreshUI();
+    await pushToCloud();
   }
 
   function showToast(msg) {
@@ -616,14 +693,23 @@
     window._t = setTimeout(() => { t.style.display = 'none'; }, 2500);
   }
 
-  document.getElementById('loginForm').addEventListener('submit', function(e) {
+  document.getElementById('loginForm').addEventListener('submit', async function(e) {
     e.preventDefault();
+    const btn = document.getElementById('btnLogin');
+    btn.disabled = true;
+    btn.textContent = 'Checking Cloud...';
+
+    await syncFromCloud(false);
+
+    btn.disabled = false;
+    btn.textContent = 'Login to Snake Engine';
+
     const u = document.getElementById('loginUser').value.trim();
     const p = document.getElementById('loginPass').value.trim();
 
     if (u === state.admin.id && p === state.admin.pass) {
       session = { role: 'admin', id: u };
-      sessionStorage.setItem('snake_miniclip_sess_v2', JSON.stringify(session));
+      sessionStorage.setItem('snake_cloud_sess_v1', JSON.stringify(session));
       initApp();
       return;
     }
@@ -633,13 +719,13 @@
     if (res.banned) { showToast('Account BANNED by Admin!'); return; }
 
     session = { role: 'reseller', id: res.id };
-    sessionStorage.setItem('snake_miniclip_sess_v2', JSON.stringify(session));
+    sessionStorage.setItem('snake_cloud_sess_v1', JSON.stringify(session));
     initApp();
   });
 
   function logout() {
     session = null;
-    sessionStorage.removeItem('snake_miniclip_sess_v2');
+    sessionStorage.removeItem('snake_cloud_sess_v1');
     document.getElementById('loginUser').value = '';
     document.getElementById('loginPass').value = '';
     document.getElementById('appShell').style.display = 'none';
@@ -658,7 +744,6 @@
     document.getElementById('navResellers').style.display = isAdmin ? 'inline-flex' : 'none';
     document.getElementById('navSettings').style.display = isAdmin ? 'inline-flex' : 'none';
     document.getElementById('statResellerCard').style.display = isAdmin ? 'block' : 'none';
-    document.getElementById('btnExport').style.display = isAdmin ? 'inline-flex' : 'none';
 
     if (!isAdmin) switchTab('tabGen', document.querySelector('.nav-pill'));
     refreshUI();
@@ -707,7 +792,8 @@
     }
   }
 
-  function generateKeys() {
+  async function generateKeys() {
+    await syncFromCloud(false);
     const dur = document.getElementById('keyDuration').value;
     const dev = document.getElementById('keyDevices').value;
     const qty = Math.min(50, Math.max(1, parseInt(document.getElementById('keyQty').value) || 1));
@@ -742,8 +828,8 @@
       ? `${gameObj.name} Keys Generated (Valid in App):`
       : `${gameObj.name} Keys Generated (Not Activated — Invalid in App):`;
     document.getElementById('genOutputText').value = created.join('\n');
-    saveState();
-    showToast(`${qty} ${gameObj.name} Key(s) Generated!`);
+    await saveState();
+    showToast(`${qty} ${gameObj.name} Key(s) Synced!`);
   }
 
   function copyText(txt) {
@@ -767,7 +853,7 @@
     renderKeysTable();
   }
 
-  function toggleKeyActivation(keyStr) {
+  async function toggleKeyActivation(keyStr) {
     if (session.role !== 'admin') return;
     const k = state.keys.find(x => x.key === keyStr);
     if (!k) return;
@@ -776,43 +862,43 @@
       return;
     }
     k.activated = !k.activated;
-    saveState();
+    await saveState();
     showToast(k.activated ? 'Key Activated!' : 'Key Deactivated!');
   }
 
-  function toggleRevokeKey(keyStr) {
+  async function toggleRevokeKey(keyStr) {
     const k = state.keys.find(x => x.key === keyStr);
     if (!k) return;
     k.status = k.status === 'active' ? 'revoked' : 'active';
-    saveState();
+    await saveState();
     showToast(k.status === 'revoked' ? 'Key Revoked!' : 'Key Restored!');
   }
 
-  function toggleDeviceBan(keyStr) {
+  async function toggleDeviceBan(keyStr) {
     const k = state.keys.find(x => x.key === keyStr);
     if (!k) return;
     k.deviceBanned = !k.deviceBanned;
-    saveState();
+    await saveState();
     showToast(k.deviceBanned ? 'Device Banned!' : 'Device Unbanned!');
   }
 
-  function resetHwid(keyStr) {
+  async function resetHwid(keyStr) {
     const k = state.keys.find(x => x.key === keyStr);
     if (!k) return;
     k.hwid = 'UNBOUND';
     k.deviceBanned = false;
-    saveState();
+    await saveState();
     showToast('Device Reset!');
   }
 
-  function deleteKey(keyStr) {
+  async function deleteKey(keyStr) {
     if (session.role !== 'admin') return;
     state.keys = state.keys.filter(x => x.key !== keyStr);
-    saveState();
+    await saveState();
     showToast('Deleted');
   }
 
-  function createReseller() {
+  async function createReseller() {
     if (session.role !== 'admin') return;
     const id = document.getElementById('newResId').value.trim();
     const pass = document.getElementById('newResPass').value.trim();
@@ -825,11 +911,11 @@
     state.resellers.push({ id, pass, balance: bal, activated: activeNow, banned: false });
     document.getElementById('newResId').value = '';
     document.getElementById('newResPass').value = '';
-    saveState();
-    showToast(`Reseller ${id} Created (${activeNow ? 'Active' : 'Deactivated'})!`);
+    await saveState();
+    showToast(`Reseller ${id} Created & Synced!`);
   }
 
-  function toggleResellerActivation(id) {
+  async function toggleResellerActivation(id) {
     if (session.role !== 'admin') return;
     const r = state.resellers.find(x => x.id === id);
     if (!r) return;
@@ -839,31 +925,31 @@
     }
     r.activated = !r.activated;
     state.keys.forEach(k => { if (k.creator === id) k.activated = r.activated; });
-    saveState();
+    await saveState();
     showToast(r.activated ? `${id} ACTIVATED!` : `${id} DEACTIVATED!`);
   }
 
-  function addResellerBalance(id) {
+  async function addResellerBalance(id) {
     if (session.role !== 'admin') return;
     const r = state.resellers.find(x => x.id === id);
     if (!r || r.balance === 'unlimited') return;
     const amt = parseInt(prompt(`Add balance (₹) to ${id}:`, '500'));
     if (isNaN(amt) || amt <= 0) return;
     r.balance += amt;
-    saveState();
-    showToast(`+₹${amt} added`);
+    await saveState();
+    showToast(`+₹${amt} added & Synced!`);
   }
 
-  function toggleBanReseller(id) {
+  async function toggleBanReseller(id) {
     if (session.role !== 'admin') return;
     const r = state.resellers.find(x => x.id === id);
     if (!r) return;
     r.banned = !r.banned;
-    saveState();
+    await saveState();
     showToast(r.banned ? 'Reseller Banned!' : 'Reseller Unbanned!');
   }
 
-  function deleteReseller(id) {
+  async function deleteReseller(id) {
     if (session.role !== 'admin') return;
     const r = state.resellers.find(x => x.id === id);
     if (r && r.lockedDeactivated) {
@@ -871,54 +957,60 @@
       return;
     }
     state.resellers = state.resellers.filter(x => x.id !== id);
-    saveState();
+    await saveState();
     showToast('Reseller Removed');
   }
 
-  function saveGamesConfig() {
+  async function saveFirebaseUrl() {
+    if (session.role !== 'admin') return;
+    const url = document.getElementById('setFirebaseUrl').value.trim().replace(/\/+$/, '');
+    localStorage.setItem('snake_fb_url', url);
+    const ok = await syncFromCloud(true);
+    if (ok) {
+      await pushToCloud();
+      refreshUI();
+    }
+  }
+
+  async function saveGamesConfig() {
     if (session.role !== 'admin') return;
     ['g1', 'g2', 'g3'].forEach((g, idx) => {
       const n = document.getElementById(`setGame${idx + 1}Name`).value.trim();
       if (n) state.games[g].name = n;
     });
-    saveState();
+    await saveState();
     showToast('3 Games Updated!');
   }
 
-  function savePricing() {
+  async function savePricing() {
     if (session.role !== 'admin') return;
     DURATIONS.forEach(d => {
       const val = parseInt(document.getElementById('rate_' + d).value);
       if (!isNaN(val) && val >= 0) state.prices[d] = val;
     });
-    saveState();
+    await saveState();
     showToast('Rates Saved!');
   }
 
-  function saveAdminCreds() {
+  async function saveAdminCreds() {
     if (session.role !== 'admin') return;
     const id = document.getElementById('setAdminId').value.trim();
     const pass = document.getElementById('setAdminPass').value.trim();
     if (!id || !pass) return;
     state.admin = { id, pass };
     session.id = id;
-    sessionStorage.setItem('snake_miniclip_sess_v2', JSON.stringify(session));
-    saveState();
+    sessionStorage.setItem('snake_cloud_sess_v1', JSON.stringify(session));
+    await saveState();
     showToast('Admin Login Updated!');
-  }
-
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'snake-engine-data.json';
-    a.click();
   }
 
   function refreshUI() {
     if (!session) return;
     const isAdmin = session.role === 'admin';
     const banner = document.getElementById('resellerStatusBanner');
+    const cloudBanner = document.getElementById('cloudSetupBanner');
+
+    cloudBanner.style.display = (isAdmin && !getFirebaseBaseUrl()) ? 'flex' : 'none';
 
     ['g1', 'g2', 'g3'].forEach(g => {
       document.getElementById('cardGameName_' + g).textContent = state.games[g].name;
@@ -1043,6 +1135,7 @@
   }
 
   function renderSettings() {
+    document.getElementById('setFirebaseUrl').value = getFirebaseBaseUrl();
     ['g1', 'g2', 'g3'].forEach((g, idx) => {
       document.getElementById(`setGame${idx + 1}Name`).value = state.games[g].name;
     });
@@ -1056,7 +1149,9 @@
     `).join('');
   }
 
-  if (session) initApp();
+  syncFromCloud(false).then(() => {
+    if (session) initApp();
+  });
 </script>
 </body>
 </html>
